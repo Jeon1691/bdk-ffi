@@ -93,19 +93,12 @@ jobs:
         working-directory: bdk-android
         run: bash ./scripts/release/build-release-linux-x86_64.sh
 
-      - name: "Verify all native libraries are present"
+      - name: "Assemble and verify the release AAR"
         working-directory: bdk-android
         run: |
-          for lib in \
-            arm64-v8a/libbdkffi.so \
-            armeabi-v7a/libbdkffi.so \
-            x86_64/libbdkffi.so; do
-            if [[ ! -f "lib/src/main/jniLibs/${lib}" ]]; then
-              echo "::error::Missing native library: ${lib}"
-              exit 1
-            fi
-          done
-          find lib/src/main/jniLibs -type f
+          ./gradlew :lib:assembleRelease -PskipSigning --console=plain
+          python3 scripts/release/check-aar-alignment.py lib/build/outputs/aar/lib-release.aar \
+            --readelf "$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
 
       # Uploads the deployment to the Central Portal, where it must be published manually
       # at https://central.sonatype.com. It does not release the library on its own.
